@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}绑定教练 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-person-badge me-2"></i> 绑定教练</h1>
+    <nav class="breadcrumb">
+        <a class="breadcrumb-item" href="{{ url_for('student_dashboard') }}">首页</a>
+        <span class="breadcrumb-item active">绑定教练</span>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-check me-2"></i> 当前绑定教练
+            </div>
+            <div class="card-body text-center">
+                {% if current_coach %}
+                <div class="avatar mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                    {{ current_coach.name[0] }}
+                </div>
+                <h5 class="fw-bold">{{ current_coach.name }}</h5>
+                <p class="text-muted mb-2">
+                    <i class="bi bi-telephone me-1"></i> {{ current_coach.phone }}
+                </p>
+                <p class="text-muted small">
+                    <i class="bi bi-people me-1"></i> 学员数: {{ current_coach.students|length }}
+                </p>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-person-x"></i>
+                    <p>暂未绑定教练</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ul me-2"></i> 选择教练
+            </div>
+            <div class="card-body">
+                {% if coaches %}
+                <div class="row">
+                    {% for coach in coaches %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-2 {% if current_coach and current_coach.id == coach.id %}border-primary{% endif %}">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar me-3" style="width: 50px; height: 50px; font-size: 1.5rem;">
+                                        {{ coach.name[0] }}
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="fw-bold mb-1">{{ coach.name }}</h6>
+                                        <p class="text-muted small mb-0">
+                                            <i class="bi bi-telephone me-1"></i> {{ coach.phone }}
+                                        </p>
+                                        <p class="text-muted small mb-0">
+                                            <i class="bi bi-people me-1"></i> 学员: {{ coach.students|length }} 人
+                                        </p>
+                                    </div>
+                                </div>
+                                <hr>
+                                <form method="POST" action="{{ url_for('bind_coach') }}">
+                                    <input type="hidden" name="coach_id" value="{{ coach.id }}">
+                                    {% if current_coach and current_coach.id == coach.id %}
+                                    <button type="button" class="btn btn-secondary w-100" disabled>
+                                        <i class="bi bi-check-circle me-2"></i> 已绑定
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-plus-circle me-2"></i> 选择此教练
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-person-x"></i>
+                    <p>暂无可选择的教练</p>
+                    <p class="text-muted small">请联系管理员添加教练</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

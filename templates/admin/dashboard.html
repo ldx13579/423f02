@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}管理员仪表盘 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-house-door me-2"></i> 管理员仪表盘</h1>
+    <nav class="breadcrumb">
+        <span class="breadcrumb-item active">首页</span>
+    </nav>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ total_students }}</div>
+                <div class="stat-label">学员总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card success">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ total_coaches }}</div>
+                <div class="stat-label">教练总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card warning">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ today_bookings }}</div>
+                <div class="stat-label">今日预约</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i> 最近预约记录
+            </div>
+            <div class="card-body">
+                {% if recent_bookings %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>预约时间</th>
+                                <th>日期</th>
+                                <th>时段</th>
+                                <th>学员</th>
+                                <th>教练</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in recent_bookings %}
+                            <tr>
+                                <td class="text-muted small">{{ booking.created_at.strftime('%Y-%m-%d %H:%M') if booking.created_at else '-' }}</td>
+                                <td>{{ booking.schedule.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ booking.schedule.time_slot }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar me-2" style="width: 28px; height: 28px; font-size: 0.8rem;">
+                                            {{ booking.student.name[0] }}
+                                        </div>
+                                        <span>{{ booking.student.name }}</span>
+                                    </div>
+                                </td>
+                                <td>{{ booking.schedule.coach.name }}</td>
+                                <td>
+                                    <span class="badge {% if booking.status == 'completed' %}badge-success{% elif booking.status == 'confirmed' or booking.status == 'checked_in' %}badge-info{% elif booking.status == 'cancelled' %}badge-secondary{% else %}badge-danger{% endif %}">
+                                        {% if booking.status == 'completed' %}已完成
+                                        {% elif booking.status == 'confirmed' %}已确认
+                                        {% elif booking.status == 'checked_in' %}已签到
+                                        {% elif booking.status == 'cancelled' %}已取消
+                                        {% elif booking.status == 'no_show' %}爽约
+                                        {% else %}{{ booking.status }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-calendar-x"></i>
+                    <p>暂无预约记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb me-2"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('admin_students') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-person display-6 d-block mb-2"></i>
+                            学员管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('admin_coaches') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-person-badge display-6 d-block mb-2"></i>
+                            教练管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-calendar3 display-6 d-block mb-2"></i>
+                            预约管理
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
