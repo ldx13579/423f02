@@ -5,6 +5,8 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import secrets
+import hmac
+import hashlib
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = secrets.token_hex(32)
@@ -99,8 +101,30 @@ def role_required(role):
         return decorated_function
     return decorator
 
+def generate_signature(booking_id):
+    message = str(booking_id)
+    signature = hmac.new(
+        app.config['SECRET_KEY'].encode(),
+        message.encode(),
+        hashlib.sha256
+    ).hexdigest()
+    return signature
+
+def verify_signature(booking_id, signature):
+    expected_signature = generate_signature(booking_id)
+    return hmac.compare_digest(expected_signature, signature)
+
 def generate_qr_code_data(booking_id):
-    return secrets.token_urlsafe(32)
+    signature = generate_signature(booking_id)
+    return f"{booking_id}:{signature}"
+
+def parse_qr_code_data(qr_data):
+    try:
+        booking_id_str, signature = qr_data.split(':', 1)
+        booking_id = int(booking_id_str)
+        return booking_id, signature
+    except (ValueError, IndexError):
+        return None, None
 
 @app.route('/')
 @login_required
@@ -341,9 +365,13 @@ def cancel_booking(booking_id):
     
     now = datetime.now()
     schedule = booking.schedule
-    booking_datetime = datetime.combine(schedule.date, datetime.strptime(schedule.time_slot.split('-')[0], '%H:%M').time())
+    booking_start_time = datetime.combine(schedule.date, datetime.strptime(schedule.time_slot.split('-')[0], '%H:%M').time())
     
-    time_diff = booking_datetime - now
+    if now >= booking_start_time:
+        flash('预约时间已过，无法取消预约。请联系您的教练处理。', 'danger')
+        return redirect(url_for('my_bookings'))
+    
+    time_diff = booking_start_time - now
     
     if time_diff.total_seconds() < 2 * 3600:
         flash('课前2小时内不可取消预约', 'danger')
@@ -389,9 +417,17 @@ def api_check_in():
     if not qr_code:
         return jsonify({'success': False, 'message': '无效的二维码'})
     
-    booking = Booking.query.filter_by(status='confirmed').first()
+    booking_id, signature = parse_qr_code_data(qr_code)
+    
+    if booking_id is None or signature is None:
+        return jsonify({'success': False, 'message': '二维码格式错误'})
+    
+    if not verify_signature(booking_id, signature):
+        return jsonify({'success': False, 'message': '签名验证失败，二维码无效'})
+    
+    booking = Booking.query.filter_by(id=booking_id, status='confirmed').first()
     if not booking:
-        return jsonify({'success': False, 'message': '未找到有效的预约'})
+        return jsonify({'success': False, 'message': '未找到有效的预约或预约状态不正确'})
     
     now = datetime.now()
     attendance = Attendance.query.filter_by(booking_id=booking.id).first()
@@ -541,39 +577,32 @@ def coach_schedule():
                 elif start_date < today:
                     flash('不能设置过去的日期', 'danger')
                 else:
-                    current_date = start_date
-                    has_conflict = False
+                    all_schedules = Schedule.query.filter(
+                        Schedule.coach_id == current_user.id,
+                        Schedule.date >= start_date,
+                        Schedule.date <= end_date
+                    ).all()
                     
-                    while current_date <= end_date:
-                        schedules = Schedule.query.filter_by(
-                            coach_id=current_user.id,
-                            date=current_date
-                        ).all()
-                        
-                        for schedule in schedules:
-                            if schedule.booking and schedule.booking.status in ['confirmed', 'checked_in']:
-                                has_conflict = True
-                                break
-                        
-                        if has_conflict:
+                    has_conflict = False
+                    conflict_date = None
+                    
+                    for schedule in all_schedules:
+                        if schedule.booking and schedule.booking.status in ['confirmed', 'checked_in']:
+                            has_conflict = True
+                            conflict_date = schedule.date
                             break
-                        current_date += timedelta(days=1)
                     
                     if has_conflict:
-                        flash(f'{current_date} 已有预约，无法批量设置', 'danger')
+                        flash(f'{conflict_date} 已有预约，无法批量设置', 'danger')
                     else:
-                        current_date = start_date
-                        while current_date <= end_date:
-                            schedules = Schedule.query.filter_by(
-                                coach_id=current_user.id,
-                                date=current_date
-                            ).all()
-                            
-                            for schedule in schedules:
-                                schedule.is_holiday = True
-                                schedule.is_available = False
-                            
-                            current_date += timedelta(days=1)
+                        Schedule.query.filter(
+                            Schedule.coach_id == current_user.id,
+                            Schedule.date >= start_date,
+                            Schedule.date <= end_date
+                        ).update({
+                            'is_holiday': True,
+                            'is_available': False
+                        }, synchronize_session=False)
                         
                         db.session.commit()
                         flash(f'已将 {start_date_str} 至 {end_date_str} 设置为休息日', 'success')
