@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}学员管理 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-person me-2"></i> 学员管理</h1>
+    <nav class="breadcrumb">
+        <a class="breadcrumb-item" href="{{ url_for('admin_dashboard') }}">首页</a>
+        <span class="breadcrumb-item active">学员管理</span>
+    </nav>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ul me-2"></i> 学员列表</span>
+        <span class="badge bg-primary">共 {{ students|length }} 位学员</span>
+    </div>
+    <div class="card-body">
+        {% if students %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>学员</th>
+                        <th>手机号</th>
+                        <th>绑定教练</th>
+                        <th>已完成学时</th>
+                        <th>信用分</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar me-2" style="width: 36px; height: 36px; font-size: 1rem;">
+                                    {{ student.name[0] }}
+                                </div>
+                                <span class="fw-bold">{{ student.name }}</span>
+                            </div>
+                        </td>
+                        <td>{{ student.phone }}</td>
+                        <td>
+                            {% if student.coach %}
+                            <span class="text-success">{{ student.coach.name }}</span>
+                            {% else %}
+                            <span class="text-muted">未绑定</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-bold text-success">{{ "%.1f"|format(student.total_hours) }} 小时</span>
+                        </td>
+                        <td>
+                            {% if student.credit_score >= 80 %}
+                            <span class="text-success fw-bold">{{ student.credit_score }}</span>
+                            {% elif student.credit_score >= 60 %}
+                            <span class="text-warning fw-bold">{{ student.credit_score }}</span>
+                            {% else %}
+                            <span class="text-danger fw-bold">{{ student.credit_score }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ student.created_at.strftime('%Y-%m-%d') if student.created_at else '-' }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('assign_coach', student_id=student.id) }}" class="d-inline">
+                                <div class="input-group input-group-sm">
+                                    <select name="coach_id" class="form-select form-select-sm">
+                                        <option value="">选择教练</option>
+                                        {% for coach in coaches %}
+                                        <option value="{{ coach.id }}" {% if student.coach_id == coach.id %}selected{% endif %}>
+                                            {{ coach.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        分配
+                                    </button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p>暂无学员</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
