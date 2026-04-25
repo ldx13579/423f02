@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}学员仪表盘 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-house-door me-2"></i> 学员仪表盘</h1>
+    <nav class="breadcrumb">
+        <span class="breadcrumb-item active">首页</span>
+    </nav>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ "%.1f"|format(total_hours) }}</div>
+                <div class="stat-label">已完成学时</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card success">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ upcoming_bookings|length }}</div>
+                <div class="stat-label">待完成预约</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card {% if credit_score >= 80 %}info{% elif credit_score >= 60 %}warning{% else %}danger{% endif %}">
+            <div class="card-body text-center">
+                <div class="stat-number">{{ credit_score }}</div>
+                <div class="stat-label">信用分数</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-check me-2"></i> 即将到来的预约
+            </div>
+            <div class="card-body">
+                {% if upcoming_bookings %}
+                <div class="list-group list-group-flush">
+                    {% for booking in upcoming_bookings %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">{{ booking.schedule.date.strftime('%Y-%m-%d') }}</div>
+                            <div class="text-muted">{{ booking.schedule.time_slot }}</div>
+                            <div class="text-muted small">教练: {{ booking.schedule.coach.name }}</div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if booking.status == 'checked_in' %}badge-success{% else %}badge-info{% endif %}">
+                                {% if booking.status == 'confirmed' %}已确认
+                                {% elif booking.status == 'checked_in' %}已签到
+                                {% else %}{{ booking.status }}
+                                {% endif %}
+                            </span>
+                            {% if booking.status == 'confirmed' %}
+                            <a href="{{ url_for('check_in_page', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary mt-2">
+                                <i class="bi bi-qr-code"></i> 签到
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-calendar-x"></i>
+                    <p>暂无即将到来的预约</p>
+                    <a href="{{ url_for('book_lesson') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i> 立即预约
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i> 最近学时记录
+            </div>
+            <div class="card-body">
+                {% if recent_attendances %}
+                <div class="list-group list-group-flush">
+                    {% for attendance in recent_attendances %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">{{ attendance.booking.schedule.date.strftime('%Y-%m-%d') }}</div>
+                            <div class="text-muted">{{ attendance.booking.schedule.time_slot }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-success">+{{ "%.1f"|format(attendance.hours_earned) }} 学时</div>
+                            {% if attendance.check_in_time %}
+                            <div class="text-muted small">
+                                {{ attendance.check_in_time.strftime('%H:%M') }} - {{ attendance.check_out_time.strftime('%H:%M') if attendance.check_out_time else '进行中' }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-clipboard-x"></i>
+                    <p>暂无学时记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb me-2"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('bind_coach') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-person-badge display-6 d-block mb-2"></i>
+                            绑定教练
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('book_lesson') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-calendar-plus display-6 d-block mb-2"></i>
+                            预约学时
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('my_bookings') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-calendar3 display-6 d-block mb-2"></i>
+                            查看预约
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}注册 - 驾校预约系统{% endblock %}
+
+{% block auth_content %}
+<div class="login-card">
+    <h2><i class="bi bi-person-plus text-primary"></i> 学员注册</h2>
+    <form method="POST" action="{{ url_for('register') }}">
+        <div class="mb-3">
+            <label for="name" class="form-label">姓名</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" class="form-control" id="name" name="name" placeholder="请输入您的姓名" required>
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <label for="phone" class="form-label">手机号</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                <input type="tel" class="form-control" id="phone" name="phone" placeholder="请输入手机号" required>
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <label for="password" class="form-label">密码</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input type="password" class="form-control" id="password" name="password" placeholder="请设置密码" required>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <label for="confirm_password" class="form-label">确认密码</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="请再次输入密码" required>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-100 py-2">
+            <i class="bi bi-person-check me-2"></i> 注册
+        </button>
+    </form>
+    
+    <div class="mt-4 text-center">
+        <p class="text-muted mb-2">已有账号？</p>
+        <a href="{{ url_for('login') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-box-arrow-in-right me-2"></i> 立即登录
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}排课管理 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-calendar-plus me-2"></i> 排课管理</h1>
+    <nav class="breadcrumb">
+        <a class="breadcrumb-item" href="{{ url_for('coach_dashboard') }}">首页</a>
+        <span class="breadcrumb-item active">排课管理</span>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-circle me-2"></i> 设置可约时段
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('coach_schedule') }}">
+                    <input type="hidden" name="action" value="set_available">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">选择日期</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">选择时段</label>
+                        <div class="row">
+                            {% for slot in time_slots %}
+                            {% set slot_str = slot[0] + '-' + slot[1] %}
+                            <div class="col-6 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="time_slots" id="slot_{{ loop.index }}" value="{{ slot_str }}">
+                                    <label class="form-check-label" for="slot_{{ loop.index }}">
+                                        {{ slot_str }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle me-2"></i> 设置可约
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-calendar-x me-2"></i> 设置休息日
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('coach_schedule') }}">
+                    <input type="hidden" name="action" value="set_holiday">
+                    <div class="mb-3">
+                        <label class="form-label">单日休息</label>
+                        <input type="date" name="holiday_date" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger w-100 mb-3">
+                        <i class="bi bi-x-circle me-2"></i> 设置为休息日
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ url_for('coach_schedule') }}">
+                    <input type="hidden" name="action" value="batch_holiday">
+                    <div class="mb-3">
+                        <label class="form-label">批量休息（请假）</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="date" name="batch_start_date" class="form-control" placeholder="开始日期">
+                            </div>
+                            <div class="col-6">
+                                <input type="date" name="batch_end_date" class="form-control" placeholder="结束日期">
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline-warning w-100">
+                        <i class="bi bi-calendar-range me-2"></i> 批量设置休息
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i> 图例说明
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <span class="badge badge-success">可约</span> - 学员可预约此时段
+                </div>
+                <div class="mb-2">
+                    <span class="badge badge-warning">已预约</span> - 已被学员预约
+                </div>
+                <div class="mb-2">
+                    <span class="badge badge-danger">休息</span> - 休息日，不可预约
+                </div>
+                <div class="mb-2">
+                    <span class="badge badge-secondary">未设置</span> - 未设置可约
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar3 me-2"></i> 排课表（未来14天）
+            </div>
+            <div class="card-body">
+                {% for date, slots in schedule_data.items() %}
+                <div class="mb-4 pb-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0">
+                            {{ date.strftime('%Y-%m-%d') }}
+                            <span class="text-muted small ms-2">
+                                {% set weekday = date.weekday() %}
+                                {% if weekday == 0 %}周一
+                                {% elif weekday == 1 %}周二
+                                {% elif weekday == 2 %}周三
+                                {% elif weekday == 3 %}周四
+                                {% elif weekday == 4 %}周五
+                                {% elif weekday == 5 %}周六
+                                {% elif weekday == 6 %}周日
+                                {% endif %}
+                            </span>
+                        </h6>
+                    </div>
+                    <div class="row">
+                        {% for slot in slots %}
+                        <div class="col-6 col-md-4 col-lg-3 mb-2">
+                            <div class="schedule-slot {% if slot.status == 'available' %}available{% elif slot.status == 'booked' %}booked{% elif slot.status == 'holiday' %}holiday{% else %}bg-light{% endif %}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">{{ slot.time }}</span>
+                                    <span class="badge {% if slot.status == 'available' %}badge-success{% elif slot.status == 'booked' %}badge-warning{% elif slot.status == 'holiday' %}badge-danger{% else %}badge-secondary{% endif %}">
+                                        {% if slot.status == 'available' %}可约
+                                        {% elif slot.status == 'booked' %}已预约
+                                        {% elif slot.status == 'holiday' %}休息
+                                        {% elif slot.status == 'unavailable' %}不可用
+                                        {% else %}未设置
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

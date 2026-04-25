@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}我的预约 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-calendar3 me-2"></i> 我的预约</h1>
+    <nav class="breadcrumb">
+        <a class="breadcrumb-item" href="{{ url_for('student_dashboard') }}">首页</a>
+        <span class="breadcrumb-item active">我的预约</span>
+    </nav>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-calendar-check me-2"></i> 待完成预约
+    </div>
+    <div class="card-body">
+        {% if upcoming_bookings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>时段</th>
+                        <th>教练</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in upcoming_bookings %}
+                    <tr>
+                        <td>{{ booking.schedule.date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ booking.schedule.time_slot }}</td>
+                        <td>{{ booking.schedule.coach.name }}</td>
+                        <td>
+                            <span class="badge {% if booking.status == 'checked_in' %}badge-success{% else %}badge-info{% endif %}">
+                                {% if booking.status == 'confirmed' %}已确认
+                                {% elif booking.status == 'checked_in' %}已签到
+                                {% else %}{{ booking.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if booking.status == 'confirmed' %}
+                            <a href="{{ url_for('check_in_page', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary me-2">
+                                <i class="bi bi-qr-code"></i> 签到
+                            </a>
+                            <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking.id) }}" class="d-inline" onsubmit="return confirm('确定要取消这个预约吗？');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-x-circle"></i> 取消
+                                </button>
+                            </form>
+                            {% elif booking.status == 'checked_in' %}
+                            <span class="text-muted">已签到，等待签退</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-calendar-x"></i>
+            <p>暂无待完成的预约</p>
+            <a href="{{ url_for('book_lesson') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i> 立即预约
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-clock-history me-2"></i> 历史预约
+    </div>
+    <div class="card-body">
+        {% if past_bookings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>时段</th>
+                        <th>教练</th>
+                        <th>状态</th>
+                        <th>实际学时</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in past_bookings %}
+                    <tr>
+                        <td>{{ booking.schedule.date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ booking.schedule.time_slot }}</td>
+                        <td>{{ booking.schedule.coach.name }}</td>
+                        <td>
+                            <span class="badge {% if booking.status == 'completed' %}badge-success{% elif booking.status == 'cancelled' %}badge-secondary{% else %}badge-danger{% endif %}">
+                                {% if booking.status == 'completed' %}已完成
+                                {% elif booking.status == 'cancelled' %}已取消
+                                {% elif booking.status == 'no_show' %}爽约
+                                {% else %}{{ booking.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if booking.actual_hours > 0 %}
+                            <span class="text-success fw-bold">{{ "%.1f"|format(booking.actual_hours) }} 小时</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-clipboard-x"></i>
+            <p>暂无历史预约记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

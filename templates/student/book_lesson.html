@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}预约学时 - 驾校预约系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-calendar-check me-2"></i> 预约学时</h1>
+    <nav class="breadcrumb">
+        <a class="breadcrumb-item" href="{{ url_for('student_dashboard') }}">首页</a>
+        <span class="breadcrumb-item active">预约学时</span>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-badge me-2"></i> 我的教练
+            </div>
+            <div class="card-body text-center">
+                {% if coach %}
+                <div class="avatar mx-auto mb-3" style="width: 70px; height: 70px; font-size: 1.8rem;">
+                    {{ coach.name[0] }}
+                </div>
+                <h5 class="fw-bold">{{ coach.name }}</h5>
+                <p class="text-muted mb-0">
+                    <i class="bi bi-telephone me-1"></i> {{ coach.phone }}
+                </p>
+                {% else %}
+                <div class="empty-state py-3">
+                    <i class="bi bi-person-x"></i>
+                    <p>暂未绑定教练</p>
+                    <a href="{{ url_for('bind_coach') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-person-plus me-2"></i> 立即绑定
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i> 预约说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        可预约未来14天的时段
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        课前2小时可免费取消
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-exclamation-circle-fill text-warning me-2"></i>
+                        爽约将扣除信用分
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-info-circle-fill text-info me-2"></i>
+                        每个时段为1小时
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar3 me-2"></i> 选择预约时间
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('book_lesson') }}" id="bookingForm">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">选择日期</label>
+                        <div class="row">
+                            {% for date, slots in available_dates.items() %}
+                            <div class="col-6 col-md-4 col-lg-3 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input date-radio" type="radio" name="date" id="date_{{ date }}" value="{{ date }}" required>
+                                    <label class="form-check-label w-100 p-2 border rounded {% if loop.first %}border-primary{% endif %}" for="date_{{ date }}">
+                                        <div class="text-center">
+                                            <div class="fw-bold">{{ date.strftime('%m-%d') }}</div>
+                                            <div class="text-muted small">
+                                                {% set weekday = date.weekday() %}
+                                                {% if weekday == 0 %}周一
+                                                {% elif weekday == 1 %}周二
+                                                {% elif weekday == 2 %}周三
+                                                {% elif weekday == 3 %}周四
+                                                {% elif weekday == 4 %}周五
+                                                {% elif weekday == 5 %}周六
+                                                {% elif weekday == 6 %}周日
+                                                {% endif %}
+                                            </div>
+                                            {% set available_count = slots | selectattr('status', 'equalto', 'available') | list | length %}
+                                            <div class="small mt-1">
+                                                {% if available_count > 0 %}
+                                                <span class="text-success">{{ available_count }} 可约</span>
+                                                {% else %}
+                                                <span class="text-muted">已满</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">选择时段</label>
+                        <div id="timeSlotsContainer">
+                            <p class="text-muted">请先选择日期</p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-calendar-check me-2"></i> 确认预约
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const availableDates = {
+    {% for date, slots in available_dates.items() %}
+    "{{ date }}": [
+        {% for slot in slots %}
+        {
+            "time": "{{ slot.time }}",
+            "status": "{{ slot.status }}"
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ]{% if not loop.last %},{% endif %}
+    {% endfor %}
+};
+
+document.querySelectorAll('.date-radio').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const selectedDate = this.value;
+        const slots = availableDates[selectedDate] || [];
+        const container = document.getElementById('timeSlotsContainer');
+        
+        if (slots.length === 0 || slots.every(s => s.status !== 'available')) {
+            container.innerHTML = '<p class="text-muted">该日期无可预约时段</p>';
+            return;
+        }
+        
+        let html = '<div class="row">';
+        slots.forEach(slot => {
+            const isAvailable = slot.status === 'available';
+            const isBooked = slot.status === 'booked';
+            const isHoliday = slot.status === 'holiday';
+            
+            html += `
+            <div class="col-6 col-md-4 mb-2">
+                <div class="form-check">
+                    <input class="form-check-input time-radio" type="radio" name="time_slot" id="slot_${slot.time.replace('-', '_')}" value="${slot.time}" ${!isAvailable ? 'disabled' : ''}>
+                    <label class="form-check-label w-100 p-3 border rounded ${isAvailable ? 'border-success' : isBooked ? 'border-warning' : 'border-danger'} ${!isAvailable ? 'bg-light' : ''}" for="slot_${slot.time.replace('-', '_')}">
+                        <div class="text-center">
+                            <div class="fw-bold">${slot.time}</div>
+                            <div class="small mt-1">
+                                ${isAvailable ? '<span class="text-success">可预约</span>' : 
+                                  isBooked ? '<span class="text-warning">已预约</span>' : 
+                                  isHoliday ? '<span class="text-danger">休息日</span>' : '<span class="text-muted">未开放</span>'}
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    });
+});
+</script>
+{% endblock %}
